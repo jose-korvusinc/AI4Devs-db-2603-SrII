@@ -15,25 +15,35 @@ datasource db {
 }
 
 model Candidate {
-  id                Int               @id @default(autoincrement())
-  firstName         String            @db.VarChar(100)
-  lastName          String            @db.VarChar(100)
-  email             String            @unique @db.VarChar(255)
-  phone             String?           @db.VarChar(15)
-  address           String?           @db.VarChar(100)
-  educations        Education[]
-  workExperiences   WorkExperience[]
-  resumes           Resume[]
+  id              Int              @id @default(autoincrement())
+  firstName       String           @map("first_name") @db.VarChar(100)
+  lastName        String           @map("last_name") @db.VarChar(100)
+  email           String           @unique @db.VarChar(255)
+  phone           String?          @db.VarChar(20)
+  address         String?          @db.VarChar(100)
+  createdAt       DateTime         @default(now()) @map("created_at")
+  updatedAt       DateTime         @updatedAt @map("updated_at")
+  educations      Education[]
+  workExperiences WorkExperience[]
+  resumes         Resume[]
+  applications    Application[]
+
+  @@map("candidates")
 }
 
 model Education {
-  id            Int       @id @default(autoincrement())
-  institution   String    @db.VarChar(100)
-  title         String    @db.VarChar(250)
-  startDate     DateTime
-  endDate       DateTime?
-  candidateId   Int
-  candidate     Candidate @relation(fields: [candidateId], references: [id])
+  id          Int       @id @default(autoincrement())
+  institution String    @db.VarChar(100)
+  title       String    @db.VarChar(250)
+  startDate   DateTime  @map("start_date")
+  endDate     DateTime? @map("end_date")
+  candidateId Int       @map("candidate_id")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([candidateId])
+  @@map("educations")
 }
 
 model WorkExperience {
@@ -41,17 +51,170 @@ model WorkExperience {
   company     String    @db.VarChar(100)
   position    String    @db.VarChar(100)
   description String?   @db.VarChar(200)
-  startDate   DateTime
-  endDate     DateTime?
-  candidateId Int
-  candidate   Candidate @relation(fields: [candidateId], references: [id])
+  startDate   DateTime  @map("start_date")
+  endDate     DateTime? @map("end_date")
+  candidateId Int       @map("candidate_id")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([candidateId])
+  @@map("work_experiences")
 }
 
 model Resume {
   id          Int       @id @default(autoincrement())
-  filePath    String    @db.VarChar(500)
-  fileType    String    @db.VarChar(50)
-  uploadDate  DateTime
-  candidateId Int
-  candidate   Candidate @relation(fields: [candidateId], references: [id])
+  filePath    String    @map("file_path") @db.VarChar(500)
+  fileType    FileType  @map("file_type")
+  uploadDate  DateTime  @map("upload_date")
+  candidateId Int       @map("candidate_id")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([candidateId])
+  @@map("resumes")
+}
+
+model Company {
+  id        Int        @id @default(autoincrement())
+  name      String     @db.VarChar(150)
+  createdAt DateTime   @default(now()) @map("created_at")
+  updatedAt DateTime   @updatedAt @map("updated_at")
+  employees Employee[]
+  positions Position[]
+
+  @@map("companies")
+}
+
+model Employee {
+  id         Int         @id @default(autoincrement())
+  companyId  Int         @map("company_id")
+  name       String      @db.VarChar(150)
+  email      String      @unique @db.VarChar(255)
+  role       String      @db.VarChar(100)
+  isActive   Boolean     @default(true) @map("is_active")
+  createdAt  DateTime    @default(now()) @map("created_at")
+  updatedAt  DateTime    @updatedAt @map("updated_at")
+  company    Company     @relation(fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  interviews Interview[]
+
+  @@index([companyId])
+  @@map("employees")
+}
+
+model InterviewFlow {
+  id             Int             @id @default(autoincrement())
+  description    String          @db.VarChar(255)
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @updatedAt @map("updated_at")
+  positions      Position[]
+  interviewSteps InterviewStep[]
+
+  @@map("interview_flows")
+}
+
+model InterviewType {
+  id             Int             @id @default(autoincrement())
+  name           String          @db.VarChar(150)
+  description    String?         @db.Text
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @updatedAt @map("updated_at")
+  interviewSteps InterviewStep[]
+
+  @@map("interview_types")
+}
+
+model Position {
+  id                 Int           @id @default(autoincrement())
+  companyId          Int           @map("company_id")
+  interviewFlowId    Int           @map("interview_flow_id")
+  title              String        @db.VarChar(200)
+  description        String?       @db.Text
+  status             String        @db.VarChar(50)
+  isVisible          Boolean       @default(false) @map("is_visible")
+  location           String?       @db.VarChar(150)
+  jobDescription     String?       @map("job_description") @db.Text
+  requirements       String?       @db.Text
+  responsibilities   String?       @db.Text
+  salaryMin          Decimal?      @map("salary_min") @db.Decimal(12, 2)
+  salaryMax          Decimal?      @map("salary_max") @db.Decimal(12, 2)
+  employmentType     String?       @map("employment_type") @db.VarChar(50)
+  benefits           String?       @db.Text
+  companyDescription String?       @map("company_description") @db.Text
+  applicationDeadline DateTime?    @map("application_deadline") @db.Date
+  contactInfo        String?       @map("contact_info") @db.VarChar(255)
+  createdAt          DateTime      @default(now()) @map("created_at")
+  updatedAt          DateTime      @updatedAt @map("updated_at")
+  company            Company       @relation(fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  interviewFlow      InterviewFlow @relation(fields: [interviewFlowId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  applications       Application[]
+
+  @@index([companyId])
+  @@index([interviewFlowId])
+  @@map("positions")
+}
+
+model InterviewStep {
+  id              Int           @id @default(autoincrement())
+  interviewFlowId Int           @map("interview_flow_id")
+  interviewTypeId Int           @map("interview_type_id")
+  name            String        @db.VarChar(150)
+  orderIndex      Int           @map("order_index")
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+  interviewFlow   InterviewFlow @relation(fields: [interviewFlowId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  interviewType   InterviewType @relation(fields: [interviewTypeId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  interviews      Interview[]
+
+  @@index([interviewFlowId])
+  @@index([interviewTypeId])
+  @@map("interview_steps")
+}
+
+model Application {
+  id              Int         @id @default(autoincrement())
+  positionId      Int         @map("position_id")
+  candidateId     Int         @map("candidate_id")
+  applicationDate DateTime    @map("application_date") @db.Date
+  status          String      @db.VarChar(50)
+  notes           String?     @db.Text
+  createdAt       DateTime    @default(now()) @map("created_at")
+  updatedAt       DateTime    @updatedAt @map("updated_at")
+  position        Position    @relation(fields: [positionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  candidate       Candidate   @relation(fields: [candidateId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  interviews      Interview[]
+
+  @@index([positionId])
+  @@index([candidateId])
+  @@map("applications")
+}
+
+model Interview {
+  id              Int           @id @default(autoincrement())
+  applicationId   Int           @map("application_id")
+  interviewStepId Int           @map("interview_step_id")
+  employeeId      Int           @map("employee_id")
+  interviewDate   DateTime      @map("interview_date") @db.Date
+  result          String?       @db.VarChar(50)
+  score           Int?
+  notes           String?       @db.Text
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+  application     Application   @relation(fields: [applicationId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  interviewStep   InterviewStep @relation(fields: [interviewStepId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  employee        Employee      @relation(fields: [employeeId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([applicationId])
+  @@index([interviewStepId])
+  @@index([employeeId])
+  @@map("interviews")
+}
+
+enum FileType {
+  PDF
+  DOC
+  DOCX
+
+  @@map("file_type")
 }
